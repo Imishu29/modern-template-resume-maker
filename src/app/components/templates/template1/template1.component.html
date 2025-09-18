@@ -1,0 +1,161 @@
+<div class="template1-container" [style.--primary-color]="resumeData?.settings?.primaryColor || '#2563eb'">
+  <div class="resume-content">
+    <!-- Header Section -->
+    <header class="header-section">
+      <div class="header-content">
+        <div class="profile-section">
+          <img 
+            *ngIf="resumeData?.personalInfo?.profileImage" 
+            [src]="resumeData.personalInfo.profileImage" 
+            alt="Profile"
+            class="profile-image"
+          >
+          <div class="profile-info">
+            <h1 class="name">{{ resumeData?.personalInfo?.fullName || 'John Doe' }}</h1>
+            <h2 class="title">{{ resumeData?.personalInfo?.title || 'Software Developer' }}</h2>
+          </div>
+        </div>
+        <div class="contact-info">
+          <div *ngIf="resumeData?.personalInfo?.email" class="contact-item">
+            <i class="fas fa-envelope"></i>
+            <span>{{ resumeData.personalInfo.email }}</span>
+          </div>
+          <div *ngIf="resumeData?.personalInfo?.phone" class="contact-item">
+            <i class="fas fa-phone"></i>
+            <span>{{ resumeData.personalInfo.phone }}</span>
+          </div>
+          <div *ngIf="resumeData?.personalInfo?.location" class="contact-item">
+            <i class="fas fa-map-marker-alt"></i>
+            <span>{{ resumeData.personalInfo.location }}</span>
+          </div>
+          <div *ngIf="resumeData?.personalInfo?.linkedin" class="contact-item">
+            <i class="fab fa-linkedin"></i>
+            <span>{{ resumeData.personalInfo.linkedin }}</span>
+          </div>
+          <div *ngIf="resumeData?.personalInfo?.github" class="contact-item">
+            <i class="fab fa-github"></i>
+            <span>{{ resumeData.personalInfo.github }}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Summary Section -->
+    <section *ngIf="resumeData?.personalInfo?.summary" class="section summary-section">
+      <h3 class="section-title">Professional Summary</h3>
+      <p class="summary-text">{{ resumeData.personalInfo.summary }}</p>
+    </section>
+
+    <!-- Experience Section -->
+    <section *ngIf="resumeData?.experience?.length" class="section">
+      <h3 class="section-title">Work Experience</h3>
+      <div class="experience-list">
+        <div *ngFor="let exp of resumeData.experience" class="experience-item">
+          <div class="exp-header">
+            <div class="exp-title">
+              <h4>{{ exp.jobTitle }}</h4>
+              <span class="company">{{ exp.company }}</span>
+              <span class="location">{{ exp.location }}</span>
+            </div>
+            <div class="exp-date">
+              {{ exp.startDate }} - {{ exp.current ? 'Present' : exp.endDate }}
+            </div>
+          </div>
+          <p class="exp-description">{{ exp.description }}</p>
+          <ul *ngIf="exp.achievements?.length" class="achievements">
+            <li *ngFor="let achievement of exp.achievements">{{ achievement }}</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Education Section -->
+    <section *ngIf="resumeData?.education?.length" class="section">
+      <h3 class="section-title">Education</h3>
+      <div class="education-list">
+        <div *ngFor="let edu of resumeData.education" class="education-item">
+          <div class="edu-header">
+            <div class="edu-title">
+              <h4>{{ edu.degree }}</h4>
+              <span class="institution">{{ edu.institution }}</span>
+              <span class="location">{{ edu.location }}</span>
+            </div>
+            <div class="edu-date">
+              {{ edu.startDate }} - {{ edu.endDate }}
+              <span *ngIf="edu.gpa" class="gpa">GPA: {{ edu.gpa }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skills Section -->
+    <section *ngIf="resumeData?.skills" class="section skills-section">
+      <h3 class="section-title">Technical Skills</h3>
+      <div class="skills-grid">
+        <div *ngIf="resumeData.skills.technical?.length" class="skill-category">
+          <h4>Programming Languages</h4>
+          <div class="skill-tags">
+            <span *ngFor="let skill of resumeData.skills.technical" class="skill-tag">{{ skill }}</span>
+          </div>
+        </div>
+        <div *ngIf="resumeData.skills.frameworks?.length" class="skill-category">
+          <h4>Frameworks & Libraries</h4>
+          <div class="skill-tags">
+            <span *ngFor="let skill of resumeData.skills.frameworks" class="skill-tag">{{ skill }}</span>
+          </div>
+        </div>
+        <div *ngIf="resumeData.skills.databases?.length" class="skill-category">
+          <h4>Databases</h4>
+          <div class="skill-tags">
+            <span *ngFor="let skill of resumeData.skills.databases" class="skill-tag">{{ skill }}</span>
+          </div>
+        </div>
+        <div *ngIf="resumeData.skills.tools?.length" class="skill-category">
+          <h4>Tools & Technologies</h4>
+          <div class="skill-tags">
+            <span *ngFor="let skill of resumeData.skills.tools" class="skill-tag">{{ skill }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projects Section -->
+    <section *ngIf="resumeData?.projects?.length" class="section">
+      <h3 class="section-title">Projects</h3>
+      <div class="projects-list">
+        <div *ngFor="let project of resumeData.projects" class="project-item">
+          <h4>{{ project.name }}</h4>
+          <p class="project-description">{{ project.description }}</p>
+          <div *ngIf="project.technologies?.length" class="project-tech">
+            <strong>Technologies:</strong>
+            <span *ngFor="let tech of project.technologies" class="tech-tag">{{ tech }}</span>
+          </div>
+          <div class="project-links">
+            <a *ngIf="project.link" [href]="project.link" class="project-link">
+              <i class="fas fa-external-link-alt"></i> Live Demo
+            </a>
+            <a *ngIf="project.github" [href]="project.github" class="project-link">
+              <i class="fab fa-github"></i> GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Certifications Section -->
+    <section *ngIf="resumeData?.certifications?.length" class="section">
+      <h3 class="section-title">Certifications</h3>
+      <div class="certifications-list">
+        <div *ngFor="let cert of resumeData.certifications" class="cert-item">
+          <div class="cert-info">
+            <h4>{{ cert.name }}</h4>
+            <span class="issuer">{{ cert.issuer }}</span>
+            <span class="date">{{ cert.date }}</span>
+            <span *ngIf="cert.credentialId" class="credential">ID: {{ cert.credentialId }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

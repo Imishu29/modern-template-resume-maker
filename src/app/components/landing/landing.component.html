@@ -1,0 +1,135 @@
+<div class="landing-container">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-background">
+      <div class="floating-shape shape-1"></div>
+      <div class="floating-shape shape-2"></div>
+      <div class="floating-shape shape-3"></div>
+    </div>
+    
+    <div class="hero-content">
+      <div class="logo">
+        <i class="fas fa-file-alt"></i>
+        <span>ResumeBuilder Pro</span>
+      </div>
+      
+      <h1 class="hero-title">
+        Build Your Perfect Resume in
+        <span class="gradient-text"> Minutes</span>
+      </h1>
+      
+      <p class="hero-subtitle">
+        Choose from professional templates trusted by millions of job seekers
+      </p>
+
+      <div class="action-cards">
+        <!-- Create New Resume Card -->
+        <div class="action-card create-new" (click)="createNewResume()">
+          <div class="card-icon">
+            <i class="fas fa-plus-circle"></i>
+          </div>
+          <h3>Create New Resume</h3>
+          <p>Start fresh with our professional templates</p>
+          <button class="card-btn">
+            Get Started
+            <i class="fas fa-arrow-right"></i>
+          </button>
+        </div>
+
+        <!-- Upload Resume Card -->
+        <div class="action-card upload-resume" (click)="openUploadModal()">
+          <div class="card-icon">
+            <i class="fas fa-cloud-upload-alt"></i>
+          </div>
+          <h3>Upload Your Resume</h3>
+          <p>Import and enhance your existing resume</p>
+          <button class="card-btn">
+            Upload Now
+            <i class="fas fa-upload"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Features -->
+      <div class="features">
+        <div class="feature">
+          <i class="fas fa-check-circle"></i>
+          <span>ATS-Friendly Templates</span>
+        </div>
+        <div class="feature">
+          <i class="fas fa-check-circle"></i>
+          <span>Professional Designs</span>
+        </div>
+        <div class="feature">
+          <i class="fas fa-check-circle"></i>
+          <span>Easy to Customize</span>
+        </div>
+        <div class="feature">
+          <i class="fas fa-check-circle"></i>
+          <span>Download as PDF</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Upload Modal -->
+  <div class="upload-modal" *ngIf="showUploadModal" (click)="closeUploadModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <button class="close-btn" (click)="closeUploadModal()">
+        <i class="fas fa-times"></i>
+      </button>
+
+      <h2 class="modal-title">Upload Your Resume</h2>
+      <p class="modal-subtitle">Support PDF, DOCX formats (Max 5MB)</p>
+
+      <div 
+        class="upload-area"
+        [class.has-file]="uploadedFile"
+        (dragover)="onDragOver($event)"
+        (drop)="onDrop($event)"
+      >
+        <input 
+          type="file" 
+          #fileInput
+          hidden
+          accept=".pdf,.docx,.doc"
+          (change)="onFileSelected($event)"
+        >
+
+        <div *ngIf="!uploadedFile && !isProcessing" class="upload-placeholder">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <h3>Drag & Drop your resume here</h3>
+          <p>or</p>
+          <button class="browse-btn" (click)="fileInput.click()">
+            Browse Files
+          </button>
+        </div>
+
+        <div *ngIf="uploadedFile && !isProcessing" class="file-preview">
+          <i class="fas fa-file-pdf"></i>
+          <div class="file-info">
+            <p class="file-name">{{ uploadedFile.name }}</p>
+            <p class="file-size">{{ (uploadedFile.size / 1024).toFixed(2) }} KB</p>
+          </div>
+        </div>
+
+        <div *ngIf="isProcessing" class="processing">
+          <div class="spinner"></div>
+          <h3>Processing your resume...</h3>
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="uploadProgress"></div>
+          </div>
+          <p>{{ uploadProgress }}% Complete</p>
+        </div>
+      </div>
+
+      <div class="modal-actions" *ngIf="uploadedFile && !isProcessing">
+        <button class="btn-secondary" (click)="closeUploadModal()">Cancel</button>
+        <button class="btn-primary" (click)="processFile()">
+          Continue
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

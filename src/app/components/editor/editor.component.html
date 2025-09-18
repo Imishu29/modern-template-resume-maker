@@ -1,0 +1,571 @@
+<div class="editor-container">
+  <!-- Header -->
+  <header class="editor-header">
+    <div class="header-content">
+      <div class="logo">
+        <i class="fas fa-file-alt"></i>
+        <span>ResumeBuilder Pro</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn-save" (click)="saveData()">
+          <i class="fas fa-save"></i>
+          Save
+        </button>
+        <button class="btn-download" (click)="downloadPDF()">
+          <i class="fas fa-download"></i>
+          Download PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="editor-body">
+    <!-- Sidebar with Section Icons -->
+    <aside class="editor-sidebar">
+      <div class="sidebar-content">
+        <h3 class="sidebar-title">Edit Sections</h3>
+        
+        <div class="section-icons">
+          <div 
+            *ngFor="let section of sections"
+            class="section-icon"
+            [style.--icon-color]="section.color"
+            (click)="openModal(section.id)"
+            [title]="section.label"
+          >
+            <i [class]="section.icon"></i>
+            <span class="section-label">{{ section.label }}</span>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <h4>Quick Actions</h4>
+          <button class="quick-action-btn" (click)="openModal('templates')">
+            <i class="fas fa-palette"></i>
+            Change Template
+          </button>
+          <button class="quick-action-btn" (click)="openModal('colors')">
+            <i class="fas fa-paint-brush"></i>
+            Colors
+          </button>
+          <button class="quick-action-btn" (click)="openModal('fonts')">
+            <i class="fas fa-font"></i>
+            Fonts
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Resume Preview -->
+    <main class="resume-preview">
+      <div class="preview-wrapper">
+        <div class="template-container" [attr.id]="'template-' + selectedTemplate">
+          <!-- Template 1 -->
+          <app-template1 
+            *ngIf="selectedTemplate === 1"
+            [resumeData]="resumeForm.value"
+          ></app-template1>
+
+          <!-- Template 2 -->
+          <app-template2 
+            *ngIf="selectedTemplate === 2"
+            [resumeData]="resumeForm.value"
+          ></app-template2>
+
+          <!-- Add more templates as needed -->
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bootstrap-style Modal -->
+  <div class="modal-backdrop" *ngIf="activeModal" (click)="closeModal()"></div>
+  
+  <div class="modal" *ngIf="activeModal" [class.show]="activeModal">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-content">
+        <!-- Modal Header -->
+        <div class="modal-header">
+          <h2 class="modal-title">
+            <i [class]="getActiveSectionIcon()"></i>
+            {{ getActiveSectionLabel() }}
+          </h2>
+          <button class="close-btn" (click)="closeModal()">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body">
+          <form [formGroup]="resumeForm">
+            
+            <!-- Personal Information Modal -->
+            <div *ngIf="activeSection === 'personal'" formGroupName="personalInfo">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Full Name</label>
+                  <input type="text" formControlName="fullName" placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                  <label>Professional Title</label>
+                  <input type="text" formControlName="title" placeholder="Full Stack Developer">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Email</label>
+                  <input type="email" formControlName="email" placeholder="john@example.com">
+                </div>
+                <div class="form-group">
+                  <label>Phone</label>
+                  <input type="tel" formControlName="phone" placeholder="+91 98765 43210">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Location</label>
+                <input type="text" formControlName="location" placeholder="Mumbai, India">
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>LinkedIn</label>
+                  <input type="url" formControlName="linkedin" placeholder="linkedin.com/in/johndoe">
+                </div>
+                <div class="form-group">
+                  <label>GitHub</label>
+                  <input type="url" formControlName="github" placeholder="github.com/johndoe">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Portfolio Website</label>
+                <input type="url" formControlName="portfolio" placeholder="www.johndoe.com">
+              </div>
+
+              <div class="form-group">
+                <label>Professional Summary</label>
+                <textarea 
+                  formControlName="summary" 
+                  rows="5"
+                  placeholder="Write a brief summary about yourself..."
+                ></textarea>
+              </div>
+
+              <div class="form-group">
+                <label>Profile Picture</label>
+                <div class="image-upload">
+                  <input type="file" #fileInput hidden (change)="onImageUpload($event)" accept="image/*">
+                  <button type="button" class="upload-btn" (click)="fileInput.click()">
+                    <i class="fas fa-camera"></i>
+                    Upload Photo
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Experience Modal -->
+            <div *ngIf="activeSection === 'experience'">
+              <button type="button" class="add-btn" (click)="addExperience()">
+                <i class="fas fa-plus"></i>
+                Add Experience
+              </button>
+              
+              <div formArrayName="experience" class="items-list">
+                <div 
+                  *ngFor="let exp of experienceArray.controls; let i = index"
+                  [formGroupName]="i"
+                  class="item-card"
+                >
+                  <button type="button" class="remove-btn" (click)="removeItem(experienceArray, i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Job Title</label>
+                      <input type="text" formControlName="jobTitle" placeholder="Senior Software Engineer">
+                    </div>
+                    <div class="form-group">
+                      <label>Company</label>
+                      <input type="text" formControlName="company" placeholder="Tech Corp">
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Location</label>
+                      <input type="text" formControlName="location" placeholder="Mumbai, India">
+                    </div>
+                    <div class="form-group">
+                      <label>Start Date</label>
+                      <input type="month" formControlName="startDate">
+                    </div>
+                    <div class="form-group">
+                      <label>End Date</label>
+                      <input type="month" formControlName="endDate" [disabled]="exp.get('current')?.value">
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="checkbox-label">
+                      <input type="checkbox" formControlName="current">
+                      Currently working here
+                    </label>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Description</label>
+                    <textarea 
+                      formControlName="description" 
+                      rows="4"
+                      placeholder="Describe your responsibilities..."
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Education Modal -->
+            <div *ngIf="activeSection === 'education'">
+              <button type="button" class="add-btn" (click)="addEducation()">
+                <i class="fas fa-plus"></i>
+                Add Education
+              </button>
+              
+              <div formArrayName="education" class="items-list">
+                <div 
+                  *ngFor="let edu of educationArray.controls; let i = index"
+                  [formGroupName]="i"
+                  class="item-card"
+                >
+                  <button type="button" class="remove-btn" (click)="removeItem(educationArray, i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Degree</label>
+                      <input type="text" formControlName="degree" placeholder="B.Tech Computer Science">
+                    </div>
+                    <div class="form-group">
+                      <label>Institution</label>
+                      <input type="text" formControlName="institution" placeholder="IIT Mumbai">
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Location</label>
+                      <input type="text" formControlName="location" placeholder="Mumbai, India">
+                    </div>
+                    <div class="form-group">
+                      <label>Start Date</label>
+                      <input type="month" formControlName="startDate">
+                    </div>
+                    <div class="form-group">
+                      <label>End Date</label>
+                      <input type="month" formControlName="endDate">
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>GPA (Optional)</label>
+                    <input type="text" formControlName="gpa" placeholder="8.5/10">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Skills Modal -->
+            <div *ngIf="activeSection === 'skills'" formGroupName="skills">
+              <div class="form-group">
+                <label>Programming Languages</label>
+                <input 
+                  type="text" 
+                  #technicalSkills
+                  placeholder="JavaScript, TypeScript, Python (comma separated)"
+                  (blur)="updateSkills('technical', technicalSkills.value)"
+                >
+              </div>
+
+              <div class="form-group">
+                <label>Frameworks & Libraries</label>
+                <input 
+                  type="text" 
+                  #frameworkSkills
+                  placeholder="Angular, React, Node.js (comma separated)"
+                  (blur)="updateSkills('frameworks', frameworkSkills.value)"
+                >
+              </div>
+
+              <div class="form-group">
+                <label>Databases</label>
+                <input 
+                  type="text" 
+                  #databaseSkills
+                  placeholder="MongoDB, PostgreSQL, MySQL (comma separated)"
+                  (blur)="updateSkills('databases', databaseSkills.value)"
+                >
+              </div>
+
+              <div class="form-group">
+                <label>Tools & Technologies</label>
+                <input 
+                  type="text" 
+                  #toolSkills
+                  placeholder="Git, Docker, AWS (comma separated)"
+                  (blur)="updateSkills('tools', toolSkills.value)"
+                >
+              </div>
+
+              <div class="form-group">
+                <label>Soft Skills</label>
+                <input 
+                  type="text" 
+                  #softSkills
+                  placeholder="Leadership, Communication (comma separated)"
+                  (blur)="updateSkills('soft', softSkills.value)"
+                >
+              </div>
+            </div>
+
+            <!-- Projects Modal -->
+            <div *ngIf="activeSection === 'projects'">
+              <button type="button" class="add-btn" (click)="addProject()">
+                <i class="fas fa-plus"></i>
+                Add Project
+              </button>
+              
+              <div formArrayName="projects" class="items-list">
+                <div 
+                  *ngFor="let proj of projectsArray.controls; let i = index"
+                  [formGroupName]="i"
+                  class="item-card"
+                >
+                  <button type="button" class="remove-btn" (click)="removeItem(projectsArray, i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  
+                  <div class="form-group">
+                    <label>Project Name</label>
+                    <input type="text" formControlName="name" placeholder="E-Commerce Platform">
+                  </div>
+
+                  <div class="form-group">
+                    <label>Description</label>
+                    <textarea 
+                      formControlName="description" 
+                      rows="3"
+                      placeholder="Describe the project..."
+                    ></textarea>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Technologies Used</label>
+                    <input 
+                      type="text" 
+                      #projectTech
+                      placeholder="React, Node.js, MongoDB (comma separated)"
+                      (blur)="updateProjectTechnologies(i, projectTech.value)"
+                    >
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Live Link</label>
+                      <input type="url" formControlName="link" placeholder="https://project.com">
+                    </div>
+                    <div class="form-group">
+                      <label>GitHub Link</label>
+                      <input type="url" formControlName="github" placeholder="https://github.com/...">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Certifications Modal -->
+            <div *ngIf="activeSection === 'certifications'">
+              <button type="button" class="add-btn" (click)="addCertification()">
+                <i class="fas fa-plus"></i>
+                Add Certification
+              </button>
+              
+              <div formArrayName="certifications" class="items-list">
+                <div 
+                  *ngFor="let cert of certificationsArray.controls; let i = index"
+                  [formGroupName]="i"
+                  class="item-card"
+                >
+                  <button type="button" class="remove-btn" (click)="removeItem(certificationsArray, i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Certification Name</label>
+                      <input type="text" formControlName="name" placeholder="AWS Solutions Architect">
+                    </div>
+                    <div class="form-group">
+                      <label>Issuing Organization</label>
+                      <input type="text" formControlName="issuer" placeholder="Amazon Web Services">
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Date</label>
+                      <input type="month" formControlName="date">
+                    </div>
+                    <div class="form-group">
+                      <label>Credential ID</label>
+                      <input type="text" formControlName="credentialId" placeholder="ABC123XYZ">
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Verification Link</label>
+                    <input type="url" formControlName="link" placeholder="https://verify.cert.com/...">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Awards Modal -->
+            <div *ngIf="activeSection === 'awards'">
+              <button type="button" class="add-btn" (click)="addAward()">
+                <i class="fas fa-plus"></i>
+                Add Award
+              </button>
+              
+              <div formArrayName="awards" class="items-list">
+                <div 
+                  *ngFor="let award of awardsArray.controls; let i = index"
+                  [formGroupName]="i"
+                  class="item-card"
+                >
+                  <button type="button" class="remove-btn" (click)="removeItem(awardsArray, i)">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label>Award Title</label>
+                      <input type="text" formControlName="title" placeholder="Employee of the Year">
+                    </div>
+                    <div class="form-group">
+                      <label>Issuer</label>
+                      <input type="text" formControlName="issuer" placeholder="Tech Corp">
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Date</label>
+                    <input type="month" formControlName="date">
+                  </div>
+
+                  <div class="form-group">
+                    <label>Description</label>
+                    <textarea 
+                      formControlName="description" 
+                      rows="2"
+                      placeholder="Brief description..."
+                    ></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interests Modal -->
+            <div *ngIf="activeSection === 'interests'">
+              <div class="form-group">
+                <label>Interests & Hobbies</label>
+                <input 
+                  type="text" 
+                  #interestsInput
+                  placeholder="Open Source, Machine Learning, Photography (comma separated)"
+                  (blur)="updateInterests(interestsInput.value)"
+                >
+              </div>
+              <div class="interests-preview">
+                <h4>Current Interests:</h4>
+                <div class="interest-tags">
+                  <span *ngFor="let interest of resumeForm.get('interests')?.value" class="interest-tag">
+                    {{ interest }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Settings Modal -->
+            <div *ngIf="activeSection === 'settings'" formGroupName="settings">
+              <div class="color-section">
+                <h3>Color Scheme</h3>
+                <div class="color-presets">
+                  <div 
+                    *ngFor="let preset of colorPresets"
+                    class="color-preset"
+                    (click)="applyColorPreset(preset)"
+                    [title]="preset.name"
+                  >
+                    <div class="color-preview">
+                      <div [style.background]="preset.primary"></div>
+                      <div [style.background]="preset.secondary"></div>
+                    </div>
+                    <span>{{ preset.name }}</span>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Primary Color</label>
+                    <input type="color" formControlName="primaryColor">
+                  </div>
+                  <div class="form-group">
+                    <label>Secondary Color</label>
+                    <input type="color" formControlName="secondaryColor">
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Font Family</label>
+                  <select formControlName="fontFamily">
+                    <option value="Inter">Inter</option>
+                    <option value="Roboto">Roboto</option>
+                    <option value="Open Sans">Open Sans</option>
+                    <option value="Lato">Lato</option>
+                    <option value="Poppins">Poppins</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Font Size</label>
+                  <select formControlName="fontSize">
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="modal-footer">
+          <button class="btn-cancel" (click)="closeModal()">Cancel</button>
+          <button class="btn-save" (click)="closeModal()">
+            <i class="fas fa-check"></i>
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,611 @@
+<div class="resume-builder-container">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-file-alt"></i>
+        Professional Resume Builder
+      </h1>
+      <div class="header-actions">
+        <button class="btn btn-preview" (click)="togglePreview()">
+          <i class="fas" [ngClass]="previewMode ? 'fa-edit' : 'fa-eye'"></i>
+          {{ previewMode ? 'Edit' : 'Preview' }}
+        </button>
+        <button class="btn btn-download" (click)="downloadPDF()">
+          <i class="fas fa-download"></i>
+          Download PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-content">
+    <!-- Left Panel - Form -->
+    <div class="left-panel" [class.hidden]="previewMode">
+      <div class="form-container">
+        <form [formGroup]="resumeForm">
+          
+          <!-- Template Selection -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-palette"></i>
+              Choose Template
+            </h2>
+            <div class="template-grid">
+              <div 
+                *ngFor="let template of templates" 
+                class="template-card"
+                [class.selected]="selectedTemplate === template.id"
+                (click)="selectTemplate(template.id)"
+              >
+                <div class="template-preview">
+                  <div class="template-number">{{ template.id }}</div>
+                </div>
+                <span class="template-name">{{ template.name }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Color Customization -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-paint-brush"></i>
+              Color Scheme
+            </h2>
+            <div class="color-presets">
+              <div 
+                *ngFor="let preset of colorPresets"
+                class="color-preset"
+                (click)="applyColorPreset(preset)"
+                [title]="preset.name"
+              >
+                <div class="color-preview">
+                  <div class="color-primary" [style.background]="preset.primary"></div>
+                  <div class="color-secondary" [style.background]="preset.secondary"></div>
+                </div>
+              </div>
+            </div>
+            <div class="color-inputs" formGroupName="settings">
+              <div class="form-group">
+                <label>Primary Color</label>
+                <input type="color" formControlName="primaryColor" class="color-input">
+              </div>
+              <div class="form-group">
+                <label>Secondary Color</label>
+                <input type="color" formControlName="secondaryColor" class="color-input">
+              </div>
+            </div>
+          </div>
+
+          <!-- Personal Information -->
+          <div class="section-card" formGroupName="personalInfo">
+            <h2 class="section-title">
+              <i class="fas fa-user"></i>
+              Personal Information
+            </h2>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" formControlName="fullName" placeholder="John Doe">
+              </div>
+              <div class="form-group">
+                <label>Professional Title *</label>
+                <input type="text" formControlName="title" placeholder="Full Stack Developer">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Email *</label>
+                <input type="email" formControlName="email" placeholder="john@example.com">
+              </div>
+              <div class="form-group">
+                <label>Phone *</label>
+                <input type="tel" formControlName="phone" placeholder="+91 98765 43210">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Location</label>
+              <input type="text" formControlName="location" placeholder="Mumbai, India">
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>LinkedIn</label>
+                <input type="url" formControlName="linkedin" placeholder="linkedin.com/in/johndoe">
+              </div>
+              <div class="form-group">
+                <label>GitHub</label>
+                <input type="url" formControlName="github" placeholder="github.com/johndoe">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Portfolio Website</label>
+              <input type="url" formControlName="portfolio" placeholder="www.johndoe.com">
+            </div>
+
+            <div class="form-group">
+              <label>Professional Summary</label>
+              <textarea 
+                formControlName="summary" 
+                rows="5"
+                placeholder="Experienced Full Stack Developer with 5+ years of expertise in building scalable web applications..."
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>Profile Picture</label>
+              <input type="file" (change)="onImageUpload($event)" accept="image/*">
+            </div>
+          </div>
+
+          <!-- Experience -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-briefcase"></i>
+              Work Experience
+              <button type="button" class="btn-add" (click)="addExperience()">
+                <i class="fas fa-plus"></i>
+              </button>
+            </h2>
+            
+            <div formArrayName="experience">
+              <div 
+                *ngFor="let exp of experienceArray.controls; let i = index"
+                [formGroupName]="i"
+                class="array-item"
+              >
+                <button type="button" class="btn-remove" (click)="removeItem(experienceArray, i)">
+                  <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Job Title</label>
+                    <input type="text" formControlName="jobTitle" placeholder="Senior Software Engineer">
+                  </div>
+                  <div class="form-group">
+                    <label>Company</label>
+                    <input type="text" formControlName="company" placeholder="Tech Corp">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" formControlName="location" placeholder="Mumbai, India">
+                  </div>
+                  <div class="form-group">
+                    <label>Start Date</label>
+                    <input type="month" formControlName="startDate">
+                  </div>
+                  <div class="form-group">
+                    <label>End Date</label>
+                    <input type="month" formControlName="endDate" [disabled]="exp.get('current')?.value">
+                  </div>
+                </div>
+
+                <div class="form-group checkbox-group">
+                  <label>
+                    <input type="checkbox" formControlName="current">
+                    Currently working here
+                  </label>
+                </div>
+
+                <div class="form-group">
+                  <label>Job Description</label>
+                  <textarea 
+                    formControlName="description" 
+                    rows="4"
+                    placeholder="Describe your responsibilities and achievements..."
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-graduation-cap"></i>
+              Education
+              <button type="button" class="btn-add" (click)="addEducation()">
+                <i class="fas fa-plus"></i>
+              </button>
+            </h2>
+            
+            <div formArrayName="education">
+              <div 
+                *ngFor="let edu of educationArray.controls; let i = index"
+                [formGroupName]="i"
+                class="array-item"
+              >
+                <button type="button" class="btn-remove" (click)="removeItem(educationArray, i)">
+                  <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Degree</label>
+                    <input type="text" formControlName="degree" placeholder="B.Tech Computer Science">
+                  </div>
+                  <div class="form-group">
+                    <label>Institution</label>
+                    <input type="text" formControlName="institution" placeholder="IIT Mumbai">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" formControlName="location" placeholder="Mumbai, India">
+                  </div>
+                  <div class="form-group">
+                    <label>Start Date</label>
+                    <input type="month" formControlName="startDate">
+                  </div>
+                  <div class="form-group">
+                    <label>End Date</label>
+                    <input type="month" formControlName="endDate">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>GPA (Optional)</label>
+                  <input type="text" formControlName="gpa" placeholder="8.5/10">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skills -->
+          <div class="section-card" formGroupName="skills">
+            <h2 class="section-title">
+              <i class="fas fa-code"></i>
+              Skills
+            </h2>
+            
+            <div class="form-group">
+              <label>Programming Languages</label>
+              <input 
+                type="text" 
+                #technicalSkills
+                placeholder="JavaScript, TypeScript, Python, Java (comma separated)"
+                (blur)="updateSkills('technical', technicalSkills.value)"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Frameworks & Libraries</label>
+              <input 
+                type="text" 
+                #frameworkSkills
+                placeholder="Angular, React, Node.js, Express (comma separated)"
+                (blur)="updateSkills('frameworks', frameworkSkills.value)"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Databases</label>
+              <input 
+                type="text" 
+                #databaseSkills
+                placeholder="MongoDB, PostgreSQL, MySQL, Redis (comma separated)"
+                (blur)="updateSkills('databases', databaseSkills.value)"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Tools & Technologies</label>
+              <input 
+                type="text" 
+                #toolSkills
+                placeholder="Git, Docker, AWS, Jenkins (comma separated)"
+                (blur)="updateSkills('tools', toolSkills.value)"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Soft Skills</label>
+              <input 
+                type="text" 
+                #softSkills
+                placeholder="Leadership, Communication, Problem Solving (comma separated)"
+                (blur)="updateSkills('soft', softSkills.value)"
+              >
+            </div>
+
+            <!-- Languages -->
+            <div class="subsection">
+              <h3>Languages
+                <button type="button" class="btn-add-small" (click)="addLanguage()">
+                  <i class="fas fa-plus"></i>
+                </button>
+              </h3>
+              <div formArrayName="languages">
+                <div 
+                  *ngFor="let lang of languagesArray.controls; let i = index"
+                  [formGroupName]="i"
+                  class="form-row"
+                >
+                  <div class="form-group">
+                    <input type="text" formControlName="name" placeholder="Language">
+                  </div>
+                  <div class="form-group">
+                    <select formControlName="level">
+                      <option value="">Select Level</option>
+                      <option value="Native">Native</option>
+                      <option value="Fluent">Fluent</option>
+                      <option value="Professional">Professional</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Basic">Basic</option>
+                    </select>
+                  </div>
+                  <button type="button" class="btn-remove-inline" (click)="removeItem(languagesArray, i)">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Projects -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-project-diagram"></i>
+              Projects
+              <button type="button" class="btn-add" (click)="addProject()">
+                <i class="fas fa-plus"></i>
+              </button>
+            </h2>
+            
+            <div formArrayName="projects">
+              <div 
+                *ngFor="let proj of projectsArray.controls; let i = index"
+                [formGroupName]="i"
+                class="array-item"
+              >
+                <button type="button" class="btn-remove" (click)="removeItem(projectsArray, i)">
+                  <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="form-group">
+                  <label>Project Name</label>
+                  <input type="text" formControlName="name" placeholder="E-Commerce Platform">
+                </div>
+
+                <div class="form-group">
+                  <label>Description</label>
+                  <textarea 
+                    formControlName="description" 
+                    rows="3"
+                    placeholder="Describe the project and your role..."
+                  ></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>Technologies Used</label>
+                  <input 
+                    type="text" 
+                    #projectTech
+                    placeholder="React, Node.js, MongoDB (comma separated)"
+                    (blur)="updateProjectTechnologies(i, projectTech.value)"
+                  >
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Live Link</label>
+                    <input type="url" formControlName="link" placeholder="https://project.com">
+                  </div>
+                  <div class="form-group">
+                    <label>GitHub Link</label>
+                    <input type="url" formControlName="github" placeholder="https://github.com/...">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Certifications -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-certificate"></i>
+              Certifications
+              <button type="button" class="btn-add" (click)="addCertification()">
+                <i class="fas fa-plus"></i>
+              </button>
+            </h2>
+            
+            <div formArrayName="certifications">
+              <div 
+                *ngFor="let cert of certificationsArray.controls; let i = index"
+                [formGroupName]="i"
+                class="array-item"
+              >
+                <button type="button" class="btn-remove" (click)="removeItem(certificationsArray, i)">
+                  <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Certification Name</label>
+                    <input type="text" formControlName="name" placeholder="AWS Solutions Architect">
+                  </div>
+                  <div class="form-group">
+                    <label>Issuing Organization</label>
+                    <input type="text" formControlName="issuer" placeholder="Amazon Web Services">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Date</label>
+                    <input type="month" formControlName="date">
+                  </div>
+                  <div class="form-group">
+                    <label>Credential ID</label>
+                    <input type="text" formControlName="credentialId" placeholder="ABC123XYZ">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Verification Link</label>
+                  <input type="url" formControlName="link" placeholder="https://verify.cert.com/...">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Awards -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-trophy"></i>
+              Awards & Achievements
+              <button type="button" class="btn-add" (click)="addAward()">
+                <i class="fas fa-plus"></i>
+              </button>
+            </h2>
+            
+            <div formArrayName="awards">
+              <div 
+                *ngFor="let award of awardsArray.controls; let i = index"
+                [formGroupName]="i"
+                class="array-item"
+              >
+                <button type="button" class="btn-remove" (click)="removeItem(awardsArray, i)">
+                  <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Award Title</label>
+                    <input type="text" formControlName="title" placeholder="Employee of the Year">
+                  </div>
+                  <div class="form-group">
+                    <label>Issuer</label>
+                    <input type="text" formControlName="issuer" placeholder="Tech Corp">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Date</label>
+                  <input type="month" formControlName="date">
+                </div>
+
+                <div class="form-group">
+                  <label>Description</label>
+                  <textarea 
+                    formControlName="description" 
+                    rows="2"
+                    placeholder="Brief description of the achievement..."
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interests -->
+          <div class="section-card">
+            <h2 class="section-title">
+              <i class="fas fa-heart"></i>
+              Interests & Hobbies
+            </h2>
+            
+            <div class="form-group">
+              <label>Interests</label>
+              <input 
+                type="text" 
+                #interestsInput
+                placeholder="Open Source, Machine Learning, Blogging, Photography (comma separated)"
+                (blur)="updateInterests(interestsInput.value)"
+              >
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" (click)="saveData()">
+              <i class="fas fa-save"></i>
+              Save Progress
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="togglePreview()">
+              <i class="fas fa-eye"></i>
+              Preview Resume
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right Panel - Preview -->
+    <div class="right-panel" [class.full-width]="previewMode">
+      <div class="preview-container">
+        <div class="template-wrapper" [attr.id]="'template-' + selectedTemplate">
+          <!-- Template 1 -->
+          <app-template1 
+            *ngIf="selectedTemplate === 1"
+            [resumeData]="resumeForm.value"
+          ></app-template1>
+
+          <!-- Template 2 -->
+          <app-template2 
+            *ngIf="selectedTemplate === 2"
+            [resumeData]="resumeForm.value"
+          ></app-template2>
+
+          <!-- Template 3 -->
+          <!-- <app-template3 
+            *ngIf="selectedTemplate === 3"
+            [resumeData]="resumeForm.value"
+          ></app-template3> -->
+
+          <!-- Template 4 -->
+          <!-- <app-template4 
+            *ngIf="selectedTemplate === 4"
+            [resumeData]="resumeForm.value"
+          ></app-template4> -->
+
+          <!-- Template 5 -->
+          <!-- <app-template5 
+            *ngIf="selectedTemplate === 5"
+            [resumeData]="resumeForm.value"
+          ></app-template5> -->
+
+          <!-- Template 6 -->
+          <!-- <app-template6 
+            *ngIf="selectedTemplate === 6"
+            [resumeData]="resumeForm.value"
+          ></app-template6> -->
+
+          <!-- Template 7 -->
+          <!-- <app-template7 
+            *ngIf="selectedTemplate === 7"
+            [resumeData]="resumeForm.value"
+          ></app-template7> -->
+
+          <!-- Template 8 -->
+          <!-- <app-template8 
+            *ngIf="selectedTemplate === 8"
+            [resumeData]="resumeForm.value"
+          ></app-template8> -->
+
+          <!-- Template 9 -->
+          <!-- <app-template9 
+            *ngIf="selectedTemplate === 9"
+            [resumeData]="resumeForm.value"
+          ></app-template9> -->
+
+          <!-- Template 10 -->
+          <!-- <app-template10 
+            *ngIf="selectedTemplate === 10"
+            [resumeData]="resumeForm.value"
+          ></app-template10> -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
