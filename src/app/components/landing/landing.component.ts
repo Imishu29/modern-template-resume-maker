@@ -18,6 +18,7 @@ export class LandingComponent {
   constructor(private router: Router) {}
 
   createNewResume() {
+ 
     this.router.navigate(['/templates']);
   }
 

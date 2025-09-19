@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { TemplateSelectionComponent } from './components/template-selection/template-selection.component';
 
 export const routes: Routes = [
   {
@@ -7,7 +8,7 @@ export const routes: Routes = [
   },
   {
     path: 'templates',
-    loadComponent: () => import('./components/template-selection/template-selection.component').then(m => m.TemplateSelectionComponent)
+   component:TemplateSelectionComponent
   },
   {
     path: 'editor',

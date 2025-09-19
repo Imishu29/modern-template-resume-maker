@@ -12,17 +12,11 @@ import { Resume } from '../../../models/resume.model';
 export class Template2Component {
   @Input() resumeData!: Resume;
 
-  getSkillLevel(index: number): number {
-    // Generate random skill levels for visual appeal
-    const levels = [95, 90, 85, 80, 75, 88, 92, 78];
-    return levels[index % levels.length];
-  }
-
-  getMonthYear(date: string): string {
+  getMonthYear(date?: string | null): string {
     if (!date) return '';
-    const [year, month] = date.split('-');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
-                   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${months[parseInt(month) - 1]} ${year}`;
+    const [y, m] = date.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const idx = Math.max(0, Math.min(11, (parseInt(m, 10) || 1) - 1));
+    return `${months[idx]} ${y}`;
   }
 }
