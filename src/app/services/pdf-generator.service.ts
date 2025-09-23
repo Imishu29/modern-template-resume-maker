@@ -1,51 +1,185 @@
 import { Injectable } from '@angular/core';
-import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PdfGeneratorService {
-  
-  async generatePDF(elementId: string, filename: string = 'resume.pdf') {
-    const element = document.getElementById(elementId);
-    
-    if (!element) {
-      console.error('Element not found');
-      return;
-    }
 
+  constructor() { }
+
+  /**
+   * Generate PDF from HTML element while preserving design
+   */
+  async generatePDF(elementId: string, fileName: string = 'resume.pdf'): Promise<void> {
     try {
-      // Show loading
-      const loadingDiv = document.createElement('div');
-      loadingDiv.innerHTML = `
-        <div style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
-                    background: white; padding: 20px; border-radius: 10px; 
-                    box-shadow: 0 10px 40px rgba(0,0,0,0.2); z-index: 9999;">
-          <div style="text-align: center;">
-            <div class="spinner"></div>
-            <p style="margin-top: 10px; font-weight: 600;">Generating PDF...</p>
-          </div>
-        </div>
-        <style>
-          .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #6366f1;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
+      // Show loading state
+      this.showLoadingOverlay();
+
+      // Get the HTML element
+      const element = document.getElementById(elementId);
+      if (!element) {
+        throw new Error(`Element with ID '${elementId}' not found`);
+      }
+
+      // Store original styles
+      const originalTransform = (element as HTMLElement).style.transform;
+      
+      // Reset any zoom/scale for PDF generation
+      (element as HTMLElement).style.transform = 'scale(1)';
+
+      // Configure html2canvas options for best quality
+      const canvas = await html2canvas(element, {
+        scale: 2, // Higher scale for better quality
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        windowWidth: element.scrollWidth,
+        windowHeight: element.scrollHeight,
+        onclone: (clonedDoc) => {
+          // Ensure fonts are loaded in cloned document
+          const clonedElement = clonedDoc.getElementById(elementId);
+          if (clonedElement) {
+            clonedElement.style.fontFamily = getComputedStyle(element).fontFamily;
           }
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        </style>
-      `;
-      document.body.appendChild(loadingDiv);
+        }
+      });
+
+      // Restore original transform
+      (element as HTMLElement).style.transform = originalTransform;
+
+      // Calculate PDF dimensions
+      const imgWidth = 210; // A4 width in mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      // Create PDF
+      const pdf = new jsPDF({
+        orientation: imgHeight > 297 ? 'portrait' : 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      // Add image to PDF
+      const imgData = canvas.toDataURL('image/png', 1.0);
+      
+      // Check if content fits on one page
+      if (imgHeight <= 297) {
+        // Single page
+        pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight, '', 'FAST');
+      } else {
+        // Multiple pages needed
+        let heightLeft = imgHeight;
+        let position = 0;
+        let pageHeight = 297; // A4 height in mm
+
+        // Add first page
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, '', 'FAST');
+        heightLeft -= pageHeight;
+
+        // Add remaining pages
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, '', 'FAST');
+          heightLeft -= pageHeight;
+        }
+      }
+
+      // Save the PDF
+      pdf.save(fileName);
+
+      // Hide loading state
+      this.hideLoadingOverlay();
+
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      this.hideLoadingOverlay();
+      throw error;
+    }
+  }
+
+  /**
+   * Generate PDF with better page breaks
+   */
+  async generatePDFWithPageBreaks(elementId: string, fileName: string = 'resume.pdf'): Promise<void> {
+    try {
+      this.showLoadingOverlay();
+
+      const element = document.getElementById(elementId);
+      if (!element) {
+        throw new Error(`Element with ID '${elementId}' not found`);
+      }
+
+      // Clone element for manipulation
+      const clonedElement = element.cloneNode(true) as HTMLElement;
+      
+      // Create temporary container
+      const container = document.createElement('div');
+      container.style.position = 'absolute';
+      container.style.left = '-99999px';
+      container.style.width = '794px'; // A4 width at 96 DPI
+      container.appendChild(clonedElement);
+      document.body.appendChild(container);
+
+      // Apply print styles
+      this.applyPrintStyles(clonedElement);
 
       // Generate canvas
+      const canvas = await html2canvas(clonedElement, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        width: 794,
+        height: clonedElement.scrollHeight
+      });
+
+      // Remove temporary container
+      document.body.removeChild(container);
+
+      // Generate PDF
+      const imgWidth = 210;
+      const pageHeight = 297;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      // Add pages
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(fileName);
+      this.hideLoadingOverlay();
+
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      this.hideLoadingOverlay();
+      throw error;
+    }
+  }
+
+  /**
+   * Open PDF in new window
+   */
+  async openPDFInNewWindow(elementId: string): Promise<void> {
+    try {
+      this.showLoadingOverlay();
+
+      const element = document.getElementById(elementId);
+      if (!element) {
+        throw new Error(`Element with ID '${elementId}' not found`);
+      }
+
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
@@ -53,95 +187,148 @@ export class PdfGeneratorService {
         backgroundColor: '#ffffff'
       });
 
-      // Calculate dimensions
-      const imgWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
+      const imgWidth = 210;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-
-      // Create PDF
+      
       const pdf = new jsPDF('p', 'mm', 'a4');
-      let position = 0;
+      
+      if (imgHeight <= 297) {
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight);
+      } else {
+        let heightLeft = imgHeight;
+        let position = 0;
 
-      // Add first page
-      pdf.addImage(
-        canvas.toDataURL('image/png'),
-        'PNG',
-        0,
-        position,
-        imgWidth,
-        imgHeight
-      );
-      heightLeft -= pageHeight;
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= 297;
 
-      // Add additional pages if needed
-      while (heightLeft >= 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(
-          canvas.toDataURL('image/png'),
-          'PNG',
-          0,
-          position,
-          imgWidth,
-          imgHeight
-        );
-        heightLeft -= pageHeight;
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight;
+          pdf.addPage();
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, position, imgWidth, imgHeight);
+          heightLeft -= 297;
+        }
       }
 
-      // Save PDF
-      pdf.save(filename);
+      // Open in new window
+      const pdfBlob = pdf.output('blob');
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      window.open(pdfUrl, '_blank');
 
-      // Remove loading
-      document.body.removeChild(loadingDiv);
-
-      // Show success message
-      this.showSuccess('PDF generated successfully!');
+      this.hideLoadingOverlay();
 
     } catch (error) {
-      console.error('Error generating PDF:', error);
-      this.showError('Error generating PDF. Please try again.');
+      console.error('Error opening PDF:', error);
+      this.hideLoadingOverlay();
+      throw error;
     }
   }
 
-  private showSuccess(message: string) {
-    const successDiv = document.createElement('div');
-    successDiv.innerHTML = `
-      <div style="position: fixed; top: 20px; right: 20px; background: #10b981; 
-                  color: white; padding: 15px 20px; border-radius: 8px; 
-                  box-shadow: 0 4px 20px rgba(0,0,0,0.1); z-index: 9999;
-                  animation: slideIn 0.3s ease-out;">
-        <i class="fas fa-check-circle" style="margin-right: 10px;"></i>
-        ${message}
-      </div>
-      <style>
-        @keyframes slideIn {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-      </style>
-    `;
-    document.body.appendChild(successDiv);
-    setTimeout(() => document.body.removeChild(successDiv), 3000);
+  /**
+   * Get PDF as base64 string
+   */
+  async getPDFAsBase64(elementId: string): Promise<string> {
+    try {
+      const element = document.getElementById(elementId);
+      if (!element) {
+        throw new Error(`Element with ID '${elementId}' not found`);
+      }
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      });
+
+      const imgWidth = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, imgWidth, imgHeight);
+
+      return pdf.output('datauristring');
+
+    } catch (error) {
+      console.error('Error generating PDF base64:', error);
+      throw error;
+    }
   }
 
-  private showError(message: string) {
-    const errorDiv = document.createElement('div');
-    errorDiv.innerHTML = `
-      <div style="position: fixed; top: 20px; right: 20px; background: #ef4444; 
-                  color: white; padding: 15px 20px; border-radius: 8px; 
-                  box-shadow: 0 4px 20px rgba(0,0,0,0.1); z-index: 9999;">
-        <i class="fas fa-exclamation-circle" style="margin-right: 10px;"></i>
-        ${message}
-      </div>
+  /**
+   * Apply print-specific styles to element
+   */
+  private applyPrintStyles(element: HTMLElement): void {
+    // Remove shadows for cleaner print
+    element.style.boxShadow = 'none';
+    
+    // Ensure white background
+    element.style.backgroundColor = '#ffffff';
+    
+    // Remove any transform/scale
+    element.style.transform = 'none';
+    
+    // Set explicit width for A4
+    element.style.width = '794px';
+    element.style.maxWidth = '794px';
+    element.style.margin = '0';
+    element.style.padding = '20px';
+    
+    // Force page breaks at appropriate places
+    const sections = element.querySelectorAll('.section, .block');
+    sections.forEach((section) => {
+      (section as HTMLElement).style.pageBreakInside = 'avoid';
+    });
+  }
+
+  /**
+   * Show loading overlay
+   */
+  private showLoadingOverlay(): void {
+    const overlay = document.createElement('div');
+    overlay.id = 'pdf-loading-overlay';
+    overlay.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
     `;
-    document.body.appendChild(errorDiv);
-    setTimeout(() => document.body.removeChild(errorDiv), 3000);
+    
+    const spinner = document.createElement('div');
+    spinner.style.cssText = `
+      width: 50px;
+      height: 50px;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #3498db;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    `;
+    
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    `;
+    
+    overlay.appendChild(spinner);
+    document.head.appendChild(style);
+    document.body.appendChild(overlay);
+  }
+
+  /**
+   * Hide loading overlay
+   */
+  private hideLoadingOverlay(): void {
+    const overlay = document.getElementById('pdf-loading-overlay');
+    if (overlay) {
+      overlay.remove();
+    }
   }
 }

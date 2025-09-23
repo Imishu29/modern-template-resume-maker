@@ -273,10 +273,33 @@ export class ResumeBuilderComponent implements OnInit {
     this.previewMode = !this.previewMode;
   }
 
-  async downloadPDF() {
-    const elementId = `template-${this.selectedTemplate}`;
-    await this.pdfService.generatePDF(elementId, 'My_Resume.pdf');
+ // In your editor.component.ts
+async downloadPDF(): Promise<void> {
+ 
+  try {
+    // Get the element ID based on selected template
+    const elementId = 'resume-content'; // This is the ID of your template container
+    
+    // Generate PDF with template design preserved
+    await this.pdfService.generatePDF(elementId, `Resume_${Date.now()}.pdf`);
+  
+  } catch (error) {
+  
+    console.error('PDF generation error:', error);
   }
+}
+
+// Optional: Open in new window instead of download
+async previewPDF(): Promise<void> {
+ 
+  try {
+    const elementId = 'resume-content';
+    await this.pdfService.openPDFInNewWindow(elementId);
+  } catch (error) {
+    
+    console.error('PDF preview error:', error);
+  }
+}
 
   // Image Upload
   onImageUpload(event: any) {

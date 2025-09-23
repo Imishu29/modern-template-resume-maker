@@ -1,114 +1,57 @@
-declare var bootstrap: any;
-
-import { Component, OnInit, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, FormArray } from '@angular/forms';
-import { Resume } from '../../models/resume.model';
+import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subject, takeUntil, debounceTime } from 'rxjs';
 import { PdfGeneratorService } from '../../services/pdf-generator.service';
 import { Template1Component } from '../templates/template1/template1.component';
 import { Template2Component } from '../templates/template2/template2.component';
+import { Template3Component } from '../templates/template3/template3.component';
 
 @Component({
   selector: 'app-editor',
   standalone: true,
   imports: [
-    CommonModule, 
-    FormsModule, 
+    CommonModule,
     ReactiveFormsModule,
     Template1Component,
-    Template2Component
+    Template2Component,
+    Template3Component
   ],
   templateUrl: './editor.component.html',
   styleUrls: ['./editor.component.scss']
 })
-export class EditorComponent implements OnInit, AfterViewInit {
-  resumeForm!: FormGroup;
-  selectedTemplate: number = 1;
-  activeModal: any = null;
-  activeSection: string | null = null;
-  isSaving: boolean = false;
-  lastSaved: Date | null = null;
-  zoomLevel: number = 100;
+export class EditorComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
   
-  colorPresets = [
-    { primary: '#6366f1', secondary: '#818cf8', accent: '#c7d2fe', name: 'Indigo Dream', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-    { primary: '#ec4899', secondary: '#f472b6', accent: '#fce7f3', name: 'Pink Passion', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-    { primary: '#10b981', secondary: '#34d399', accent: '#d1fae5', name: 'Emerald Fresh', gradient: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)' },
-    { primary: '#f59e0b', secondary: '#fbbf24', accent: '#fef3c7', name: 'Amber Glow', gradient: 'linear-gradient(135deg, #f2994a 0%, #f2c94c 100%)' },
-    { primary: '#8b5cf6', secondary: '#a78bfa', accent: '#ede9fe', name: 'Purple Haze', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-    { primary: '#ef4444', secondary: '#f87171', accent: '#fee2e2', name: 'Red Velvet', gradient: 'linear-gradient(135deg, #eb3349 0%, #f45c43 100%)' },
-    { primary: '#06b6d4', secondary: '#22d3ee', accent: '#cffafe', name: 'Cyan Ocean', gradient: 'linear-gradient(135deg, #2af598 0%, #009efd 100%)' },
-    { primary: '#84cc16', secondary: '#a3e635', accent: '#ecfccb', name: 'Lime Zest', gradient: 'linear-gradient(135deg, #56ab2f 0%, #a8e063 100%)' }
-  ];
+  resumeForm!: FormGroup;
+  activeSection: string | null = null;
+  selectedTemplate: number = 1;
+  zoomLevel: number = 100;
+  lastSaved: Date | null = null;
+  showToast: boolean = false;
+  toastMessage: string = '';
 
   sections = [
-    { 
-      id: 'personal', 
-      icon: 'bi bi-person-badge-fill', 
-      label: 'Personal Info', 
-      color: '#6366f1',
-      description: 'Basic information about you'
-    },
-    { 
-      id: 'experience', 
-      icon: 'bi bi-briefcase-fill', 
-      label: 'Experience', 
-      color: '#10b981',
-      description: 'Your work history'
-    },
-    { 
-      id: 'education', 
-      icon: 'bi bi-mortarboard-fill', 
-      label: 'Education', 
-      color: '#f59e0b',
-      description: 'Academic qualifications'
-    },
-    { 
-      id: 'skills', 
-      icon: 'bi bi-code-slash', 
-      label: 'Skills', 
-      color: '#ec4899',
-      description: 'Technical & soft skills'
-    },
-    { 
-      id: 'projects', 
-      icon: 'bi bi-kanban', 
-      label: 'Projects', 
-      color: '#8b5cf6',
-      description: 'Showcase your work'
-    },
-    { 
-      id: 'certifications', 
-      icon: 'bi bi-award-fill', 
-      label: 'Certifications', 
-      color: '#14b8a6',
-      description: 'Professional certificates'
-    },
-    { 
-      id: 'awards', 
-      icon: 'bi bi-trophy-fill', 
-      label: 'Awards', 
-      color: '#f97316',
-      description: 'Achievements & honors'
-    },
-    { 
-      id: 'interests', 
-      icon: 'bi bi-heart-fill', 
-      label: 'Interests', 
-      color: '#ef4444',
-      description: 'Hobbies & passions'
-    }
+    { id: 'personal', icon: '👤', label: 'Personal Info' },
+    { id: 'experience', icon: '💼', label: 'Experience' },
+    { id: 'education', icon: '🎓', label: 'Education' },
+    { id: 'skills', icon: '⚡', label: 'Skills' },
+    { id: 'projects', icon: '🚀', label: 'Projects' },
+    { id: 'certifications', icon: '🏆', label: 'Certifications' },
+    { id: 'awards', icon: '🥇', label: 'Awards' },
+    { id: 'languages', icon: '🌐', label: 'Languages' },
+    { id: 'interests', icon: '❤️', label: 'Interests' }
   ];
 
-  fonts = [
-    { name: 'Inter', value: 'Inter, sans-serif', preview: 'Modern & Clean' },
-    { name: 'Roboto', value: 'Roboto, sans-serif', preview: 'Google Style' },
-    { name: 'Poppins', value: 'Poppins, sans-serif', preview: 'Rounded & Friendly' },
-    { name: 'Playfair Display', value: 'Playfair Display, serif', preview: 'Elegant Serif' },
-    { name: 'Montserrat', value: 'Montserrat, sans-serif', preview: 'Professional' },
-    { name: 'Lato', value: 'Lato, sans-serif', preview: 'Humanist' },
-    { name: 'Open Sans', value: 'Open Sans, sans-serif', preview: 'Neutral' },
-    { name: 'Raleway', value: 'Raleway, sans-serif', preview: 'Stylish' }
+  templates = [
+    { id: 1, name: 'Minimal Professional', preview: 'assets/template1.png' },
+    { id: 2, name: 'Modern Two Column', preview: 'assets/template2.png' },
+    { id: 3, name: 'Executive', preview: 'assets/template3.png' }
+  ];
+
+  accentColors = [
+    '#000000', '#1a1a1a', '#374151', '#1e40af', '#dc2626', 
+    '#059669', '#7c3aed', '#db2777', '#ea580c', '#0891b2'
   ];
 
   constructor(
@@ -116,339 +59,398 @@ export class EditorComponent implements OnInit, AfterViewInit {
     private pdfService: PdfGeneratorService
   ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.initializeForm();
-    this.loadSelectedTemplate();
     this.loadSavedData();
-    this.initializeAutoSave();
+    this.setupAutoSave();
   }
 
-  ngAfterViewInit() {
-    // Initialize tooltips
-    const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-    tooltipTriggerList.forEach(tooltipTriggerEl => {
-      new bootstrap.Tooltip(tooltipTriggerEl);
-    });
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  initializeForm() {
+  initializeForm(): void {
     this.resumeForm = this.fb.group({
       personalInfo: this.fb.group({
-        fullName: [''],
-        title: [''],
-        email: [''],
-        phone: [''],
+        fullName: ['', Validators.required],
+        title: ['', Validators.required],
+        email: ['', [Validators.required, Validators.email]],
+        phone: ['', Validators.required],
         location: [''],
         linkedin: [''],
         github: [''],
         portfolio: [''],
-        summary: [''],
-        profileImage: ['']
+        summary: ['']
       }),
       experience: this.fb.array([]),
       education: this.fb.array([]),
       skills: this.fb.group({
-        technical: [[]],
-        soft: [[]],
-        languages: this.fb.array([]),
-        frameworks: [[]],
-        databases: [[]],
-        tools: [[]]
+        languages: [''],
+        frontend: [''],
+        backend: [''],
+        databases: [''],
+        cloud: [''],
+        tools: [''],
+        soft: ['']
       }),
       projects: this.fb.array([]),
       certifications: this.fb.array([]),
       awards: this.fb.array([]),
-      interests: [[]],
+      languages: this.fb.array([]),
+      interests: [''],
       settings: this.fb.group({
-        theme: ['modern'],
-        primaryColor: ['#6366f1'],
-        secondaryColor: ['#818cf8'],
-        accentColor: ['#c7d2fe'],
-        textColor: ['#1f2937'],
-        backgroundColor: ['#ffffff'],
+        theme: ['minimal'],
+        fontFamily: ["'Inter', sans-serif"],
         fontSize: ['medium'],
-        fontFamily: ['Inter, sans-serif']
+        accentColor: ['#000000']
       })
     });
   }
 
-  initializeAutoSave() {
-    this.resumeForm.valueChanges.subscribe(() => {
-      this.saveData();
+  setupAutoSave(): void {
+    this.resumeForm.valueChanges
+      .pipe(
+        debounceTime(2000),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.saveToLocalStorage();
+      });
+  }
+
+  saveToLocalStorage(): void {
+    const data = this.resumeForm.value;
+    localStorage.setItem('resumeData', JSON.stringify(data));
+    localStorage.setItem('selectedTemplate', this.selectedTemplate.toString());
+    this.lastSaved = new Date();
+    this.displayToast('Auto-saved');
+  }
+
+  loadSavedData(): void {
+    const savedData = localStorage.getItem('resumeData');
+    const savedTemplate = localStorage.getItem('selectedTemplate');
+    
+    if (savedData) {
+      try {
+        const data = JSON.parse(savedData);
+        this.patchFormData(data);
+        this.lastSaved = new Date();
+      } catch (error) {
+        console.error('Error loading saved data:', error);
+      }
+    }
+    
+    if (savedTemplate) {
+      this.selectedTemplate = parseInt(savedTemplate, 10);
+    }
+  }
+
+  patchFormData(data: any): void {
+    // Patch simple fields
+    if (data.personalInfo) {
+      this.resumeForm.patchValue({ personalInfo: data.personalInfo });
+    }
+    if (data.skills) {
+      this.resumeForm.patchValue({ skills: data.skills });
+    }
+    if (data.interests) {
+      this.resumeForm.patchValue({ interests: data.interests });
+    }
+    if (data.settings) {
+      this.resumeForm.patchValue({ settings: data.settings });
+    }
+
+    // Patch form arrays
+    this.patchFormArray('experience', data.experience);
+    this.patchFormArray('education', data.education);
+    this.patchFormArray('projects', data.projects);
+    this.patchFormArray('certifications', data.certifications);
+    this.patchFormArray('awards', data.awards);
+    this.patchFormArray('languages', data.languages);
+  }
+
+  patchFormArray(arrayName: string, data: any[]): void {
+    if (!data || !Array.isArray(data)) return;
+    
+    const formArray = this.resumeForm.get(arrayName) as FormArray;
+    formArray.clear();
+    
+    data.forEach(item => {
+      switch(arrayName) {
+        case 'experience':
+          formArray.push(this.createExperienceForm(item));
+          break;
+        case 'education':
+          formArray.push(this.createEducationForm(item));
+          break;
+        case 'projects':
+          formArray.push(this.createProjectForm(item));
+          break;
+        case 'certifications':
+          formArray.push(this.createCertificationForm(item));
+          break;
+        case 'awards':
+          formArray.push(this.createAwardForm(item));
+          break;
+        case 'languages':
+          formArray.push(this.createLanguageForm(item));
+          break;
+      }
     });
   }
 
-  openModal(sectionId: string) {
-    this.activeSection = sectionId;
-    const modalElement = document.getElementById('sectionModal');
-    if (modalElement) {
-      this.activeModal = new bootstrap.Modal(modalElement);
-      this.activeModal.show();
-    }
+  // Form Array Getters
+  get experienceArray(): FormArray {
+    return this.resumeForm.get('experience') as FormArray;
   }
 
-  closeModal() {
-    if (this.activeModal) {
-      this.activeModal.hide();
-    }
+  get educationArray(): FormArray {
+    return this.resumeForm.get('education') as FormArray;
+  }
+
+  get projectsArray(): FormArray {
+    return this.resumeForm.get('projects') as FormArray;
+  }
+
+  get certificationsArray(): FormArray {
+    return this.resumeForm.get('certifications') as FormArray;
+  }
+
+  get awardsArray(): FormArray {
+    return this.resumeForm.get('awards') as FormArray;
+  }
+
+  get languagesArray(): FormArray {
+    return this.resumeForm.get('languages') as FormArray;
+  }
+
+  // Create Form Groups
+  createExperienceForm(data?: any): FormGroup {
+    return this.fb.group({
+      jobTitle: [data?.jobTitle || '', Validators.required],
+      company: [data?.company || '', Validators.required],
+      location: [data?.location || ''],
+      employmentType: [data?.employmentType || 'full-time'],
+      startDate: [data?.startDate || ''],
+      endDate: [data?.endDate || ''],
+      current: [data?.current || false],
+      description: [data?.description || '']
+    });
+  }
+
+  createEducationForm(data?: any): FormGroup {
+    return this.fb.group({
+      degree: [data?.degree || '', Validators.required],
+      field: [data?.field || '', Validators.required],
+      institution: [data?.institution || '', Validators.required],
+      location: [data?.location || ''],
+      startDate: [data?.startDate || ''],
+      endDate: [data?.endDate || ''],
+      gpa: [data?.gpa || ''],
+      honors: [data?.honors || ''],
+      coursework: [data?.coursework || '']
+    });
+  }
+
+  createProjectForm(data?: any): FormGroup {
+    return this.fb.group({
+      name: [data?.name || '', Validators.required],
+      role: [data?.role || ''],
+      technologies: [data?.technologies || ''],
+      duration: [data?.duration || ''],
+      url: [data?.url || ''],
+      github: [data?.github || ''],
+      description: [data?.description || '']
+    });
+  }
+
+  createCertificationForm(data?: any): FormGroup {
+    return this.fb.group({
+      name: [data?.name || '', Validators.required],
+      issuer: [data?.issuer || '', Validators.required],
+      issueDate: [data?.issueDate || ''],
+      expiryDate: [data?.expiryDate || ''],
+      credentialId: [data?.credentialId || ''],
+      credentialUrl: [data?.credentialUrl || '']
+    });
+  }
+
+  createAwardForm(data?: any): FormGroup {
+    return this.fb.group({
+      title: [data?.title || '', Validators.required],
+      issuer: [data?.issuer || '', Validators.required],
+      date: [data?.date || ''],
+      description: [data?.description || '']
+    });
+  }
+
+  createLanguageForm(data?: any): FormGroup {
+    return this.fb.group({
+      name: [data?.name || '', Validators.required],
+      proficiency: [data?.proficiency || 'professional']
+    });
+  }
+
+  // Add Methods
+  addExperience(): void {
+    this.experienceArray.push(this.createExperienceForm());
+  }
+
+  addEducation(): void {
+    this.educationArray.push(this.createEducationForm());
+  }
+
+  addProject(): void {
+    this.projectsArray.push(this.createProjectForm());
+  }
+
+  addCertification(): void {
+    this.certificationsArray.push(this.createCertificationForm());
+  }
+
+  addAward(): void {
+    this.awardsArray.push(this.createAwardForm());
+  }
+
+  addLanguage(): void {
+    this.languagesArray.push(this.createLanguageForm());
+  }
+
+  // Remove Methods
+  removeExperience(index: number): void {
+    this.experienceArray.removeAt(index);
+  }
+
+  removeEducation(index: number): void {
+    this.educationArray.removeAt(index);
+  }
+
+  removeProject(index: number): void {
+    this.projectsArray.removeAt(index);
+  }
+
+  removeCertification(index: number): void {
+    this.certificationsArray.removeAt(index);
+  }
+
+  removeAward(index: number): void {
+    this.awardsArray.removeAt(index);
+  }
+
+  removeLanguage(index: number): void {
+    this.languagesArray.removeAt(index);
+  }
+
+  // Modal Methods
+  openModal(sectionId: string): void {
+    this.activeSection = sectionId;
+  }
+
+  closeModal(): void {
     this.activeSection = null;
   }
 
-  getActiveSectionData() {
+  closeModalOnBackdrop(event: MouseEvent): void {
+    if ((event.target as HTMLElement).classList.contains('modal')) {
+      this.closeModal();
+    }
+  }
+
+  saveAndClose(): void {
+    this.saveToLocalStorage();
+    this.displayToast('Changes saved successfully');
+    this.closeModal();
+  }
+
+  getActiveSectionData(): any {
     return this.sections.find(s => s.id === this.activeSection);
   }
 
-  // Zoom controls
-  zoomIn() {
+  // Zoom Controls
+  zoomIn(): void {
     if (this.zoomLevel < 150) {
       this.zoomLevel += 10;
     }
   }
 
-  zoomOut() {
+  zoomOut(): void {
     if (this.zoomLevel > 50) {
       this.zoomLevel -= 10;
     }
   }
 
-  resetZoom() {
-    this.zoomLevel = 100;
+  // Template Selection
+  selectTemplate(id: number): void {
+    this.selectedTemplate = id;
+    this.saveToLocalStorage();
+    this.displayToast(`Template ${id} selected`);
   }
 
-  // Form Array Getters
-  get experienceArray() { return this.resumeForm.get('experience') as FormArray; }
-  get educationArray() { return this.resumeForm.get('education') as FormArray; }
-  get projectsArray() { return this.resumeForm.get('projects') as FormArray; }
-  get certificationsArray() { return this.resumeForm.get('certifications') as FormArray; }
-  get awardsArray() { return this.resumeForm.get('awards') as FormArray; }
-  get languagesArray() { return this.resumeForm.get('skills.languages') as FormArray; }
-
-  // Add Methods with animations
-  addExperience() {
-    const experienceForm = this.fb.group({
-      jobTitle: [''],
-      company: [''],
-      location: [''],
-      startDate: [''],
-      endDate: [''],
-      current: [false],
-      description: [''],
-      achievements: [[]]
-    });
-    this.experienceArray.push(experienceForm);
-    this.showToast('Experience section added', 'success');
-  }
-
-  addEducation() {
-    const educationForm = this.fb.group({
-      degree: [''],
-      institution: [''],
-      location: [''],
-      startDate: [''],
-      endDate: [''],
-      gpa: [''],
-      achievements: [[]]
-    });
-    this.educationArray.push(educationForm);
-    this.showToast('Education section added', 'success');
-  }
-
-  addProject() {
-    const projectForm = this.fb.group({
-      name: [''],
-      description: [''],
-      technologies: [[]],
-      link: [''],
-      github: [''],
-      highlights: [[]]
-    });
-    this.projectsArray.push(projectForm);
-    this.showToast('Project section added', 'success');
-  }
-
-  addCertification() {
-    const certForm = this.fb.group({
-      name: [''],
-      issuer: [''],
-      date: [''],
-      credentialId: [''],
-      link: ['']
-    });
-    this.certificationsArray.push(certForm);
-    this.showToast('Certification added', 'success');
-  }
-
-  addAward() {
-    const awardForm = this.fb.group({
-      title: [''],
-      issuer: [''],
-      date: [''],
-      description: ['']
-    });
-    this.awardsArray.push(awardForm);
-    this.showToast('Award added', 'success');
-  }
-
-  addLanguage() {
-    const langForm = this.fb.group({
-      name: [''],
-      level: ['']
-    });
-    this.languagesArray.push(langForm);
-  }
-
-  removeItem(array: FormArray, index: number) {
-    array.removeAt(index);
-    this.showToast('Item removed', 'warning');
-  }
-
-  // Update methods
-  updateSkills(skillType: string, value: string) {
-    const skills = value.split(',').map(s => s.trim()).filter(s => s);
-    const currentSkills = this.resumeForm.get('skills')?.value || {};
-    
-    this.resumeForm.patchValue({
-      skills: {
-        ...currentSkills,
-        [skillType]: skills
-      }
-    });
-  }
-
-  updateProjectTechnologies(index: number, value: string) {
-    const technologies = value.split(',').map(s => s.trim()).filter(s => s);
-    const projectControl = this.projectsArray.at(index);
-    if (projectControl) {
-      projectControl.patchValue({ technologies });
+  // Section Completion
+  getSectionCompletion(sectionId: string): string {
+    switch(sectionId) {
+      case 'personal':
+        const personal = this.resumeForm.get('personalInfo');
+        return personal?.valid ? 'true' : personal?.dirty ? 'partial' : 'false';
+      case 'experience':
+        return this.experienceArray.length > 0 ? 'true' : 'false';
+      case 'education':
+        return this.educationArray.length > 0 ? 'true' : 'false';
+      case 'skills':
+        const skills = this.resumeForm.get('skills')?.value;
+        return Object.values(skills).some(v => v) ? 'true' : 'false';
+      case 'projects':
+        return this.projectsArray.length > 0 ? 'true' : 'false';
+      case 'certifications':
+        return this.certificationsArray.length > 0 ? 'true' : 'false';
+      case 'awards':
+        return this.awardsArray.length > 0 ? 'true' : 'false';
+      case 'languages':
+        return this.languagesArray.length > 0 ? 'true' : 'false';
+      case 'interests':
+        return this.resumeForm.get('interests')?.value ? 'true' : 'false';
+      default:
+        return 'false';
     }
   }
 
-  updateInterests(value: string) {
-    const interests = value.split(',').map(s => s.trim()).filter(s => s);
-    this.resumeForm.patchValue({ interests });
+  // PDF Export
+// In your editor.component.ts
+async downloadPDF(): Promise<void> {
+  this.displayToast('Generating PDF...');
+  try {
+    // Get the element ID based on selected template
+    const elementId = 'resume-content'; // This is the ID of your template container
+    
+    // Generate PDF with template design preserved
+    await this.pdfService.generatePDF(elementId, `Resume_${Date.now()}.pdf`);
+    
+    this.displayToast('PDF downloaded successfully');
+  } catch (error) {
+    this.displayToast('Error generating PDF');
+    console.error('PDF generation error:', error);
   }
+}
 
-  // Save & Export
-  saveData() {
-    this.isSaving = true;
-    localStorage.setItem('resumeData', JSON.stringify(this.resumeForm.value));
-    this.lastSaved = new Date();
+// Optional: Open in new window instead of download
+async previewPDF(): Promise<void> {
+  this.displayToast('Generating preview...');
+  try {
+    const elementId = 'resume-content';
+    await this.pdfService.openPDFInNewWindow(elementId);
+  } catch (error) {
+    this.displayToast('Error generating preview');
+    console.error('PDF preview error:', error);
+  }
+}
+
+  // Toast Notification
+  displayToast(message: string): void {
+    this.toastMessage = message;
+    this.showToast = true;
     setTimeout(() => {
-      this.isSaving = false;
-    }, 500);
-  }
-
-  async downloadPDF() {
-    this.showToast('Generating PDF...', 'info');
-    const elementId = `template-${this.selectedTemplate}`;
-    await this.pdfService.generatePDF(elementId, 'My_Resume.pdf');
-    this.showToast('PDF downloaded successfully!', 'success');
-  }
-
-  // Image Upload
-  onImageUpload(event: any) {
-    const file = event.target.files[0];
-    if (file) {
-      if (file.size > 5000000) { // 5MB limit
-        this.showToast('Image size should be less than 5MB', 'error');
-        return;
-      }
-      
-      const reader = new FileReader();
-      reader.onload = (e: any) => {
-        this.resumeForm.patchValue({
-          personalInfo: {
-            profileImage: e.target.result
-          }
-        });
-        this.showToast('Profile image uploaded', 'success');
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-
-  // Color Management
-  applyColorPreset(preset: any) {
-    this.resumeForm.patchValue({
-      settings: {
-        primaryColor: preset.primary,
-        secondaryColor: preset.secondary,
-        accentColor: preset.accent
-      }
-    });
-    this.showToast(`Applied ${preset.name} theme`, 'success');
-  }
-
-  applyFont(font: any) {
-    this.resumeForm.patchValue({
-      settings: {
-        fontFamily: font.value
-      }
-    });
-  }
-
-  // Toast notification
-  showToast(message: string, type: 'success' | 'error' | 'warning' | 'info') {
-    const toastContainer = document.getElementById('toast-container');
-    if (!toastContainer) return;
-
-    const toastId = `toast-${Date.now()}`;
-    const toastHTML = `
-      <div id="${toastId}" class="toast align-items-center text-white bg-${this.getToastClass(type)} border-0" role="alert">
-        <div class="d-flex">
-          <div class="toast-body">
-            <i class="bi ${this.getToastIcon(type)} me-2"></i>
-            ${message}
-          </div>
-          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
-        </div>
-      </div>
-    `;
-    
-    toastContainer.insertAdjacentHTML('beforeend', toastHTML);
-    const toastElement = document.getElementById(toastId);
-    if (toastElement) {
-      const toast = new bootstrap.Toast(toastElement);
-      toast.show();
-      
-      toastElement.addEventListener('hidden.bs.toast', () => {
-        toastElement.remove();
-      });
-    }
-  }
-
-  private getToastClass(type: string): string {
-    const classes: any = {
-      'success': 'success',
-      'error': 'danger',
-      'warning': 'warning',
-      'info': 'info'
-    };
-    return classes[type] || 'primary';
-  }
-
-  private getToastIcon(type: string): string {
-    const icons: any = {
-      'success': 'bi-check-circle-fill',
-      'error': 'bi-x-circle-fill',
-      'warning': 'bi-exclamation-triangle-fill',
-      'info': 'bi-info-circle-fill'
-    };
-    return icons[type] || 'bi-info-circle-fill';
-  }
-
-  loadSelectedTemplate() {
-    const templateId = localStorage.getItem('selectedTemplate');
-    if (templateId) {
-      this.selectedTemplate = parseInt(templateId);
-    }
-  }
-
-  loadSavedData() {
-    const savedData = localStorage.getItem('resumeData');
-    if (savedData) {
-      const data = JSON.parse(savedData);
-      // Load data into form
-    }
+      this.showToast = false;
+    }, 3000);
   }
 }
